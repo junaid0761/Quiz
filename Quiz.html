@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+        body {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+        header {
+            width: 100%;
+            background: #007BFF;
+            color: white;
+            padding: 10px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+        }
+        header h1 {
+            font-size: 1.5em;
+            margin: 0;
+        }
+        .container {
+            width: 90%;
+            max-width: 600px;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.1);
+            margin-top: 60px; 
+            animation: fadeIn 0.5s ease-in;
+            transition: opacity 0.5s ease-in; 
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        h2 {
+            font-size: 2em;
+            color: #007BFF;
+            margin-bottom: 20px;
+        }
+        .hidden {
+            display: none;
+        }
+        .category-box, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            background: #007BFF;
+            color: white;
+            transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .category-box:hover, button:hover {
+            background: #0056b3;
+            transform: scale(1.05);
+            box-shadow: 0px 4px 25px rgba(0, 0, 0, 0.3); 
+        }
+        .option {
+            background: #e9ecef;
+            color: #333;
+            font-size: 1.2em;
+            transition: background 0.3s ease; 
+        }
+        .option:hover {
+            background: #d1d1d1; 
+        }
+        .correct {
+            background-color: #28a745 !important;
+            color: white;
+        }
+        .incorrect {
+            background-color: #dc3545 !important;
+            color: white;
+        }
+        #timer {
+            font-weight: bold;
+            color: #007BFF;
+            margin-top: 10px;
+        }
+        #progress-bar {
+            width: 100%;
+            height: 5px;
+            background: #007BFF;
+            margin-bottom: 10px;
+            transition: width 0.5s ease;
+        }
+        #result-message {
+            margin-top: 20px;
+            font-size: 1.2em;
+            color: #333;
+        }
+        #review-list {
+            text-align: left;
+            margin-top: 10px;
+        }
+        .spinner {
+            display: none; 
+            border: 8px solid #f3f3f3; 
+            border-top: 8px solid #3498db; 
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto; 
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @media (max-width: 600px) {
+            h2 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Quiz Game</h1>
+    </header>
+
+    <div class="container" id="home">
+        <h2>Welcome to the Quiz Game!</h2>
+        <button onclick="showCategories()">Start Quiz</button>
+    </div>
+
+    <div class="container hidden" id="categories">
+        <h2>Select a Quiz Category</h2>
+        <div class="category-box" onclick="startQuiz('history')">
+            <i class="fas fa-history"></i> History
+        </div>
+        <div class="category-box" onclick="startQuiz('science')">
+            <i class="fas fa-flask"></i> Science
+        </div>
+        <div class="category-box" onclick="startQuiz('geography')">
+            <i class="fas fa-globe"></i> Geography
+        </div>
+        <div class="category-box" onclick="startQuiz('sports')">
+            <i class="fas fa-futbol"></i> Sports
+        </div>
+        <div class="category-box" onclick="startQuiz('technology')">
+            <i class="fas fa-laptop"></i> Technology
+        </div>
+        <div class="category-box" onclick="startQuiz('literature')">
+            <i class="fas fa-book"></i> Literature
+        </div>
+    </div>
+
+    <div class="container hidden" id="quiz">
+        <div id="progress-bar"></div>
+        <h2 id="question">Question</h2>
+        <div class="spinner" id="spinner"></div> 
+        <button class="option" onclick="checkAnswer(0, this)"></button>
+        <button class="option" onclick="checkAnswer(1, this)"></button>
+        <button class="option" onclick="checkAnswer(2, this)"></button>
+        <button class="option" onclick="checkAnswer(3, this)"></button>
+        <p id="timer">Time left: <span id="time">10</span> sec</p>
+        <button id="next" class="hidden" onclick="nextQuestion()">Next</button>
+    </div>
+
+    <div class="container hidden" id="result">
+        <h2>Quiz Completed!</h2>
+        <p>Your Score: <span id="score">0</span>/<span id="total-questions">0</span></p>
+        <p id="result-message"></p>
+        <button onclick="restartQuiz()">Return to Home</button>
+        <h3>Review Your Answers:</h3>
+        <ul id="review-list"></ul>
+    </div>
+
+    <script>
+        let currentCategory, currentQuestionIndex = 0, score = 0, timerInterval;
+        const questions = {
+            history: [
+                { q: "Who discovered America?", options: ["Columbus", "Vasco da Gama", "Magellan", "Napoleon"], answer: 0 },
+                { q: "When was the Declaration of Independence signed?", options: ["1776", "1789", "1812", "1492"], answer: 0 },
+                { q: "Who was the first President of the United States?", options: ["George Washington", "Thomas Jefferson", "Abraham Lincoln", "John Adams"], answer: 0 }
+            ],
+            science: [
+                { q: "What is the chemical symbol for water?", options: ["H2O", "CO2", "O2", "NaCl"], answer: 0 },
+                { q: "What planet is known as the Red Planet?", options: ["Earth", "Mars", "Jupiter", "Venus"], answer: 1 },
+                { q: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondria", "Ribosome", "Endoplasmic Reticulum"], answer: 1 }
+            ],
+            geography: [
+                { q: "What is the capital of France?", options: ["Berlin", "Madrid", "Paris", "Rome"], answer: 2 },
+                { q: "Which continent is known as the Dark Continent?", options: ["Asia", "Africa", "Australia", "South America"], answer: 1 }
+            ],
+            sports: [
+                { q: "Which sport is known as 'the beautiful game'?", options: ["Basketball", "Cricket", "Soccer", "Tennis"], answer: 2 },
+                { q: "How many players are there in a football team?", options: ["9", "10", "11", "12"], answer: 2 }
+            ],
+            technology: [
+                { q: "What does HTML stand for?", options: ["Hyper Text Markup Language", "High Text Markup Language", "Hyper Tabular Markup Language", "Hyper Textual Markup Language"], answer: 0 },
+                { q: "Which company developed the iPhone?", options: ["Samsung", "Nokia", "Apple", "Sony"], answer: 2 }
+            ],
+            literature: [
+                { q: "Who wrote 'Romeo and Juliet'?", options: ["Charles Dickens", "William Shakespeare", "Mark Twain", "Jane Austen"], answer: 1 },
+                { q: "What is the main theme of '1984'?", options: ["Freedom", "Totalitarianism", "Love", "War"], answer: 1 }
+            ]
+        };
+
+        function showCategories() {
+            document.getElementById('home').classList.add('hidden');
+            document.getElementById('categories').classList.remove('hidden');
+        }
+
+        function startQuiz(category) {
+            currentCategory = category;
+            currentQuestionIndex = 0;
+            score = 0;
+            document.getElementById('categories').classList.add('hidden');
+            document.getElementById('quiz').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            clearInterval(timerInterval);
+            document.getElementById('time').innerText = 10;
+            const questionObj = questions[currentCategory][currentQuestionIndex];
+            document.getElementById('question').innerText = questionObj.q;
+            document.querySelectorAll('.option').forEach((btn, index) => {
+                btn.innerText = questionObj.options[index];
+                btn.className = 'option';
+                btn.disabled = false;
+            });
+            startTimer();
+            updateProgressBar();
+        }
+
+        function startTimer() {
+            let timeLeft = 10;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function checkAnswer(selectedIndex, btn) {
+            clearInterval(timerInterval);
+            const correctIndex = questions[currentCategory][currentQuestionIndex].answer;
+            btn.classList.add(selectedIndex === correctIndex ? 'correct' : 'incorrect');
+            if (selectedIndex === correctIndex) {
+                score++;
+            } else {
+                document.querySelectorAll('.option')[correctIndex].classList.add('correct');
+            }
+            document.getElementById('next').classList.remove('hidden');
+            document.querySelectorAll('.option').forEach((button) => button.disabled = true);
+        }
+
+        function nextQuestion() {
+            document.getElementById('spinner').style.display = 'block';
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions[currentCategory].length) {
+                    document.getElementById('next').classList.add('hidden');
+                    loadQuestion();
+                } else {
+                    document.getElementById('quiz').classList.add('hidden');
+                    document.getElementById('result').classList.remove('hidden');
+                    document.getElementById('score').innerText = score;
+                    document.getElementById('total-questions').innerText = questions[currentCategory].length;
+                    displayResultMessage();
+                    showReview();
+                }
+                document.getElementById('spinner').style.display = 'none';
+            }, 1000); 
+        }
+
+        function displayResultMessage() {
+            const resultMessage = document.getElementById('result-message');
+            const totalQuestions = questions[currentCategory].length;
+            const percentage = (score / totalQuestions) * 100;
+
+            if (percentage === 100) {
+                resultMessage.innerText = "Perfect score! You're a genius!";
+            } else if (percentage >= 80) {
+                resultMessage.innerText = "Great job! You really know your stuff!";
+            } else if (percentage >= 50) {
+                resultMessage.innerText = "Not bad! Keep practicing!";
+            } else {
+                resultMessage.innerText = "Better luck next time! Don't give up!";
+            }
+        }
+
+        function showReview() {
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = ''; 
+            const questionObjs = questions[currentCategory];
+            questionObjs.forEach((questionObj, index) => {
+                const li = document.createElement('li');
+                li.innerText = ${questionObj.q} - Correct Answer: ${questionObj.options[questionObj.answer]};
+                reviewList.appendChild(li);
+            });
+        }
+
+        function updateProgressBar() {
+            const progressBar = document.getElementById('progress-bar');
+            const totalQuestions = questions[currentCategory].length;
+            const progress = ((currentQuestionIndex + 1) / totalQuestions) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function restartQuiz() {
+            document.getElementById('result').classList.add('hidden');
+            document.getElementById('home').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
